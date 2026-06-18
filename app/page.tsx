@@ -6,9 +6,13 @@ import { useEffect, useState } from "react";
 import Header from "@/components/Header";
 import PlayerInput from "@/components/PlayerInput";
 import PlayerList from "@/components/PlayerList";
+import UpgradeModal from "@/components/UpgradeModal";
 import TeamResult from "@/components/TeamResult";
 
 type ThemeMode = "dark" | "light";
+type UpgradeReason = "add-player" | "generate-teams" | null;
+
+const FREE_PLAYER_LIMIT = 8;
 
 export default function Home() {
   const [theme, setTheme] = useState<ThemeMode>("dark");
@@ -16,19 +20,32 @@ export default function Home() {
   const [name, setName] = useState("");
   const [players, setPlayers] = useState<string[]>([]);
   const [teams, setTeams] = useState<string[][]>([]);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState<UpgradeReason>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.classList.toggle("dark", theme === "dark");
-    window.localStorage.setItem("peladapro-theme", theme);
+    window.localStorage.setItem("futpro-theme", theme);
   }, [theme]);
+
+  function openUpgradeModal(reason: UpgradeReason) {
+    setUpgradeReason(reason);
+    setUpgradeOpen(true);
+  }
 
   function handleAddPlayer() {
     const playerName = name.trim();
 
     if (!playerName) return;
 
+    if (players.length >= FREE_PLAYER_LIMIT) {
+      openUpgradeModal("add-player");
+      return;
+    }
+
     setPlayers((currentPlayers) => [...currentPlayers, playerName]);
+    setTeams([]);
     setName("");
   }
 
@@ -47,6 +64,11 @@ export default function Home() {
   }
 
   function handleGenerateTeams() {
+    if (players.length > FREE_PLAYER_LIMIT) {
+      openUpgradeModal("generate-teams");
+      return;
+    }
+
     const shuffledPlayers = shufflePlayers(players);
 
     const teamA: string[] = [];
@@ -62,6 +84,45 @@ export default function Home() {
     });
 
     setTeams([teamA, teamB]);
+  }
+
+  function handleContinueFree() {
+    const limitedPlayers = players.slice(0, FREE_PLAYER_LIMIT);
+
+    setUpgradeOpen(false);
+
+    if (upgradeReason === "generate-teams") {
+      if (limitedPlayers.length !== players.length) {
+        setPlayers(limitedPlayers);
+      }
+
+      setTeams(generateTeamsFromPlayers(limitedPlayers));
+    }
+
+    setUpgradeReason(null);
+  }
+
+  function handleWantPro() {
+    setUpgradeOpen(false);
+    setUpgradeReason(null);
+  }
+
+  function generateTeamsFromPlayers(playerList: string[]) {
+    const shuffledPlayers = shufflePlayers(playerList);
+
+    const teamA: string[] = [];
+    const teamB: string[] = [];
+
+    shuffledPlayers.forEach((player, index) => {
+      if (index % 2 === 0) {
+        teamA.push(player);
+        return;
+      }
+
+      teamB.push(player);
+    });
+
+    return [teamA, teamB];
   }
 
   return (
@@ -82,10 +143,10 @@ export default function Home() {
               : "absolute inset-0 bg-slate-950/40"
           }
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/35 via-slate-950/45 to-slate-950/70" />
+        <div className="absolute inset-0 bg-linear-to-b from-slate-950/35 via-slate-950/45 to-slate-950/70" />
       </div>
 
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.14),_transparent_28%),linear-gradient(180deg,_rgba(3,7,18,0.10),_rgba(3,7,18,0.35))]" />
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.14),transparent_28%),linear-gradient(180deg,rgba(3,7,18,0.10),rgba(3,7,18,0.35))]" />
 
       <div className="relative z-10 min-h-screen">
         <Header
@@ -99,16 +160,22 @@ export default function Home() {
           <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
             <div className="space-y-6">
               <div className="rounded-3xl border border-(--border) bg-(--surface) p-6 shadow-2xl shadow-slate-950/30 backdrop-blur-xl sm:p-8">
-                <div className="mb-5 inline-flex rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-100 dark:text-emerald-200">
+                <div
+                  className={
+                    theme === "dark"
+                      ? "mb-5 inline-flex rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-100"
+                      : "mb-5 inline-flex rounded-full border border-slate-300 bg-white/75 px-3 py-1 text-xs font-medium text-slate-700"
+                  }
+                >
                   MVP de gestão de peladas com times automáticos
                 </div>
 
                 <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-                  Monte jogadores, gere times equilibrados e prepare a próxima partida em segundos.
+                  Crie jogadores, gere times equilibrados e prepare a próxima partida em segundos.
                 </h1>
 
                 <p className="mt-4 max-w-2xl text-sm leading-6 text-(--muted) sm:text-base">
-                  PeladaPro organiza sua pelada com uma interface SaaS moderna, tema global e uma experiência pensada para demo com usuários reais.
+                  FutPro organiza sua pelada com uma interface SaaS moderna, tema global e uma experiência pensada para demo com usuários reais.
                 </p>
               </div>
 
@@ -153,6 +220,17 @@ export default function Home() {
 
           <TeamResult teams={teams} />
         </main>
+
+        <UpgradeModal
+          open={upgradeOpen}
+          reason={upgradeReason}
+          onClose={() => {
+            setUpgradeOpen(false);
+            setUpgradeReason(null);
+          }}
+          onContinueFree={handleContinueFree}
+          onWantPro={handleWantPro}
+        />
       </div>
     </div>
   );
