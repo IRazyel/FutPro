@@ -164,7 +164,7 @@ export default function Home() {
                   className={
                     theme === "dark"
                       ? "mb-5 inline-flex rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-100"
-                      : "mb-5 inline-flex rounded-full border border-slate-300 bg-white/75 px-3 py-1 text-xs font-medium text-slate-700"
+                      : "mb-5 inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/8 px-3 py-1 text-xs font-medium text-emerald-700"
                   }
                 >
                   MVP de gestão de peladas com times automáticos
@@ -184,6 +184,7 @@ export default function Home() {
                   ["Sem backend", "Tudo em estado local para validar o MVP."],
                   ["Times aleatórios", "Shuffle justo com divisão alternada."],
                   ["Tema global", "Dark mode padrão com troca instantânea."],
+                  ["Grupos e avaliações", "Arquitetura pronta para evoluir para Pro."],
                 ].map(([title, description]) => (
                   <div
                     key={title}
