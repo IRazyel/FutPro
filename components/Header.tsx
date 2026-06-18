@@ -25,7 +25,7 @@ export default function Header({
           className="inline-flex items-center gap-2 rounded-full border border-(--border) bg-(--surface-strong) px-4 py-2 text-sm font-semibold text-foreground shadow-lg shadow-slate-950/20 backdrop-blur transition duration-200 hover:bg-(--surface)"
         >
           <span className="text-base">⚽</span>
-          <span>PeladaPro</span>
+          <span>FutPro</span>
         </a>
 
         <nav className="hidden items-center gap-2 md:flex">
